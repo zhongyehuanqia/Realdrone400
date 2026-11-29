@@ -1,6 +1,7 @@
 <launch>
-  <!-- 本机：UVC 检测 + 把误差交给 px4ctrl。不要和 ego-planner 同时开。 -->
+  <!-- 赛题：下视检测 + 任务状态机。不要和 ego-planner 同时开。 -->
   <arg name="device" default="/dev/video20"/>
+  <arg name="mission" default="1"/>
   <arg name="debug" default="false"/>
 
   <include file="$(find uav_vision)/launch/test_realcamera.launch">
@@ -8,7 +9,16 @@
     <arg name="debug" value="$(arg debug)"/>
   </include>
 
-  <node pkg="uav_vision" type="vision_servo.py" name="vision_servo" output="screen">
-    <rosparam command="load" file="$(find uav_vision)/config/servo.yaml"/>
+  <node pkg="uav_vision" type="mission_node.py" name="mission_node" output="screen">
+    <rosparam command="load" file="$(find uav_vision)/config/mission.yaml"/>
+    <param name="mission" value="$(arg mission)"/>
+  </node>
+
+  <node pkg="uav_vision" type="car_link.py" name="car_link" output="screen">
+    <rosparam command="load" file="$(find uav_vision)/config/mission.yaml"/>
+  </node>
+
+  <node pkg="uav_vision" type="drop_servo.py" name="drop_servo" output="screen">
+    <rosparam command="load" file="$(find uav_vision)/config/mission.yaml"/>
   </node>
 </launch>

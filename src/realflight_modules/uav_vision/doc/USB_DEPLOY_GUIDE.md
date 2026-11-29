@@ -110,4 +110,4 @@ roslaunch uav_vision test_camera.launch
 
 ## 下一步目标
 
-离线链路跑通 → 接真实相机调阈值 → 用 rosbag 录数据离线调参 → 把检测结果接入飞控(这部分等飞控队友的接口)。你现在只做视觉,先把第 4 步跑通就是胜利。
+离线链路跑通后，用 `start_vision.sh` 把检测接到 `mission_node`。飞控仍用原来的 px4ctrl，任务状态不用再等外部发布。

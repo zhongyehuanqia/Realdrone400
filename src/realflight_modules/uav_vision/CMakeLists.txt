@@ -9,5 +9,8 @@ catkin_install_python(PROGRAMS
   scripts/info_logger.py
   scripts/ground_station.py
   scripts/vision_servo.py
+  scripts/mission_node.py
+  scripts/car_link.py
+  scripts/drop_servo.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})
 install(DIRECTORY launch config images DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})

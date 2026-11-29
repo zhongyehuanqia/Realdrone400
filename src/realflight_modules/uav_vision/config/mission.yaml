@@ -1,0 +1,65 @@
+# 第 1 题抛投，第 2 题动态起降。launch 参数 mission:=2 会覆盖这里。
+mission: 1
+
+odom_topic: /Odom_high_freq
+cmd_topic: /position_cmd
+takeoff_land_topic: /px4ctrl/takeoff_land
+mission_topic: /mission/state
+
+# 飞机停在 H、机头朝场地东（图向右）时启动定位，这里保持 0。
+# 机头朝北则填 90。单位度，里程计 x 轴相对场地东向的夹角。
+field_east_yaw_deg: 0.0
+
+cruise_alt_m: 1.50
+alt_tol_m: 0.10
+platform_h_m: 0.20
+hover_hold_s: 3.0
+dwell_s: 5.0
+lap_limit_s: 90.0
+climb_vz: 0.65
+descend_vz: 0.28
+
+# 开赛前用卷尺改这组数，并和小车组用同一张图。
+field:
+  width_m: 4.0
+  height_m: 5.0
+  radius_m: 0.75
+  straight_m: 1.50
+  left_m: 1.50
+  bottom_m: 1.25
+  h_x: 0.75
+  h_y: 0.75
+
+# 建议车速，经 /mission/hint 回给小车。单位 m/s。
+v_ab: 0.113
+v_track: 0.18
+v_after: 0.36
+
+camera:
+  width: 640
+  height: 480
+  fov_deg: 90
+  # 标定后填 fx fy cx cy。fx 为 0 时按视场角估算。
+  fx: 0
+  fy: 0
+  cx: 0
+  cy: 0
+
+lookahead_s: 0.30
+max_leash: 0.55
+speed_scale: 1.0
+cmd_stop_sec: 0.7
+vision_timeout: 0.30
+car_timeout: 0.50
+publish_rate: 20.0
+
+# 香橙派上的小车数传。地面调试留空，改用 /mission/start。
+car_port: ""
+car_baud: 57600
+
+# 抛投舵机 PWM。-1 表示只记录不动作。脉宽单位纳秒。
+pwm_chip: -1
+pwm_channel: 0
+period_ns: 20000000
+closed_ns: 1100000
+open_ns: 1900000

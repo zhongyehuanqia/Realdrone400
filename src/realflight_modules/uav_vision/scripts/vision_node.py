@@ -2,10 +2,15 @@
 """Detection-only ROS node. It never talks to a flight controller."""
 import json
 import math
+import os
+import sys
 
 import cv2
 import numpy as np
 import rospy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from contest_math import detect_pads
 from cv_bridge import CvBridge, CvBridgeError
 from geometry_msgs.msg import PointStamped
 from sensor_msgs.msg import Image
@@ -18,6 +23,8 @@ class VisionNode:
         self.image_topic = rospy.get_param('~image_topic', '/camera/image_raw')
         self.state = 'IDLE'
         self.last_center = None
+        self.pad_kind = None
+        self.pad_yaw = None
         self.stable = 0
         self.pattern_color = str(rospy.get_param('~pattern_color', 'black')).lower()
 
@@ -108,42 +115,17 @@ class VisionNode:
             return self.red_mask(frame)
         return self.black_mask(frame)
 
-    @staticmethod
-    def touches_border(x, y, w, h, width, height):
-        return x <= 1 or y <= 1 or x + w >= width - 2 or y + h >= height - 2
-
-    def find_black_pattern(self, mask):
-        height, width = mask.shape[:2]
-        count, _labels, stats, centers = cv2.connectedComponentsWithStats(mask, connectivity=8)
-        candidates = []
-        for i in range(1, count):
-            x, y, w, h, area = [float(v) for v in stats[i]]
-            if area < self.min_area or min(w, h) < self.min_side:
-                continue
-            if max(w, h) > max(width, height) * self.max_side_ratio:
-                continue
-            if self.touches_border(x, y, w, h, width, height):
-                continue
-            aspect = w / max(h, 1.0)
-            extent = area / max(w * h, 1.0)
-            if not (self.aspect_min <= aspect <= self.aspect_max):
-                continue
-            if not (self.extent_min <= extent <= self.extent_max):
-                continue
-            distance = 0.0 if self.last_center is None else math.hypot(
-                centers[i][0] - self.last_center[0],
-                centers[i][1] - self.last_center[1])
-            shape = max(0.0, 1.0 - abs(aspect - 1.0) / 0.5)
-            confidence = min(1.0, 0.35 + 0.35 * shape +
-                             0.30 * min(1.0, area / (self.min_area * 15.0)))
-            score = area / (1.0 + distance / 100.0)
-            candidates.append((score, float(centers[i][0]), float(centers[i][1]),
-                               (w + h) / 4.0, confidence))
-        if not candidates:
+    def find_black_pattern(self, frame):
+        pads = detect_pads(frame)
+        if not pads:
+            self.pad_kind = None
+            self.pad_yaw = None
             return None
-        candidates.sort(key=lambda item: item[0], reverse=True)
-        _score, cx, cy, radius, confidence = candidates[0]
-        return cx, cy, radius, confidence
+        pad = pads[0]
+        self.pad_kind = pad['kind']
+        self.pad_yaw = pad['yaw_deg']
+        confidence = min(1.0, pad['score'] / 2.6)
+        return pad['u'], pad['v'], pad['r_px'], confidence
 
     def find_red_ring_pair(self, mask):
         blur = cv2.GaussianBlur(mask, (7, 7), 1.5)
@@ -181,10 +163,12 @@ class VisionNode:
                             min(1.0, max(0.0, score / 1.3)))
         return best
 
-    def find_ring_pair(self, mask):
+    def find_ring_pair(self, frame, mask):
         if self.pattern_color == 'red':
+            self.pad_kind = 'red'
+            self.pad_yaw = None
             return self.find_red_ring_pair(mask)
-        return self.find_black_pattern(mask)
+        return self.find_black_pattern(frame)
 
     def image_cb(self, msg):
         try:
@@ -193,7 +177,7 @@ class VisionNode:
             rospy.logwarn_throttle(2.0, 'cv_bridge: %s', err)
             return
         mask = self.pattern_mask(frame)
-        result = self.find_ring_pair(mask)
+        result = self.find_ring_pair(frame, mask)
         h, w = frame.shape[:2]
         valid = result is not None
         if valid:
@@ -208,6 +192,8 @@ class VisionNode:
         else:
             self.stable, self.last_center = 0, None
             x = y = radius = confidence = ex = ey = float('nan')
+            self.pad_kind = None
+            self.pad_yaw = None
 
         land_ok = bool(valid and self.state == 'LAND' and
                        self.stable >= self.need_stable and
@@ -241,6 +227,8 @@ class VisionNode:
             'confidence': values[3],
             'stable_frames': self.stable,
             'landing_recommendation': land_ok,
+            'kind': self.pad_kind,
+            'yaw_deg': self.pad_yaw,
         }
         self.info_pub.publish(String(data=json.dumps(info, allow_nan=False)))
         self.land_pub.publish(Bool(data=land_ok))

@@ -1,0 +1,3 @@
+<launch>
+  <node pkg="uav_vision" type="ground_station.py" name="uav_vision_ground_station" output="screen"/>
+</launch>

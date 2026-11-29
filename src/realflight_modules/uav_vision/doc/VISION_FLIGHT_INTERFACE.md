@@ -8,8 +8,7 @@
 
 ## 0. 一句话_summary
 
-视觉只负责"看"和"算"，**不直接控制飞机**。它把误差以数字形式发布到话题上，飞控订阅后自己决定怎么飞。
-唯一需要飞控回传给视觉的，是当前的**任务状态**（SEARCH / FOLLOW / DROP / LAND）。
+`vision_node.py` 只负责看图。`mission_node.py` 订阅检测结果、里程计和小车状态，发布 `/position_cmd`。任务状态由 `mission_node` 发布，视觉节点只接收。
 
 ---
 
@@ -25,12 +24,12 @@
 | 视觉 → 地面站 | `/vision/overlay/image_raw` | `sensor_msgs/Image` | 视觉 | 画了圆圈和十字的标注图 |
 | 视觉调试 | `/vision/debug_mask` | `sensor_msgs/Image` | 视觉 | 二值化掩膜，仅 `debug: true` 时发布 |
 
-> ⚠️ **关键提醒**：`/mission/state` 必须由飞控（或地面站）发布。视觉代码只是**接收**它。
-> 如果没人发，状态永远是 `IDLE`，`landing_recommendation` 永远是 `false`，降落永远不会触发。
-> 联调时飞控队要能用一条命令测发，例如：
-> ```bash
-> rostopic pub -1 /mission/state std_msgs/String "data: 'LAND'"
-> ```
+`/mission/state` 由 `mission_node` 发布。只开 `vision_node` 时状态保持 `IDLE`。
+手动发车（不接小车）用：
+
+```bash
+rostopic pub -1 /mission/start std_msgs/Empty "{}"
+```
 
 ---
 
@@ -90,7 +89,7 @@ ey = (目标像素y − 画面高/2) / (画面高/2)
 | `LAND` | 降落阶段 | 检测 + 判定 `landing_recommendation` |
 
 > 其它任意字符串会被视觉强制当作 `IDLE`（见 `vision_node.py` 的 `state_cb`）。
-> 视觉**不会自己切换状态**，全部由飞控/地面站驱动。
+> 任务状态由 `mission_node` 发布。视觉节点只根据这个状态决定要不要给出降落建议。
 
 ---
 

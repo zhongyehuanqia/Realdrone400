@@ -1,7 +1,7 @@
 # uav_vision — 赛题视觉检测包
 
-D 题「陆空协同无人机系统」的视觉部分：识别地面平台的**黑色双圆环 + 十字**图案，
-输出相对位置误差与降落建议给飞控。**只做检测，不直接控制飞机。**
+D 题「陆空协同无人机系统」：识别地面平台的**黑色双圆环 + 十字**图案，
+并由 `mission_node.py` 按第 1 题抛投或第 2 题动态起降飞这架飞机。
 
 - 运行环境：Ubuntu 20.04 + ROS1 Noetic，机载 Orange Pi CM5（RK3588S）
 - 相机：CAM-IM-202V，UVC 免驱，视频节点 `/dev/video20`，640×480
@@ -49,7 +49,7 @@ roslaunch uav_vision test_realcamera.launch
 
 | 方向 | 话题 | 类型 |
 |---|---|---|
-| 飞控 → 视觉 | `/mission/state` | `std_msgs/String`（IDLE/SEARCH/FOLLOW/DROP/LAND） |
+| 任务 → 视觉 | `/mission/state` | `std_msgs/String`（IDLE/SEARCH/FOLLOW/DROP/LAND） |
 | 视觉 → 飞控 | `/vision/target_error` | `geometry_msgs/PointStamped`（x=ex, y=ey, z=置信度） |
 | 视觉 → 飞控 | `/vision/landing_recommendation` | `std_msgs/Bool` |
 
@@ -63,10 +63,14 @@ roslaunch uav_vision test_realcamera.launch
 
 ## 接到这架飞机
 
-检测仍只看图。`vision_servo.py` 订阅 `/Odom_high_freq` 和 `/vision/target_error`，把画面误差变成 `/position_cmd`，并在视觉允许降落时停掉位置指令、再发 `/px4ctrl/takeoff_land`。
+`mission_node.py` 跑两道赛题。它订阅 `/Odom_high_freq`、`/vision/target_info` 和小车的 `/car/telemetry`，发布 `/position_cmd`。
 
-姿态用的是已经去掉雷达 15 度安装角的机体系，所以水平速度沿机头和机尾，不沿雷达斜轴。
+飞机先停在 H 点，机头朝场地东边，再开本程序。定位稳定后记下这个位置。小车发车（或 `rostopic pub -1 /mission/start std_msgs/Empty "{}"`）后，第 1 题会起飞到 1.50 m、原地悬停 3 秒，再去伴飞、抛投，然后回到 H。第 2 题不悬停那 3 秒，找到车后下降到车台上停 5 秒，再起飞回 H。
 
-下视相机默认画面上方对着机头：目标在画面右侧就往右飞，在画面下方就往机尾飞。方向反了改 `config/servo.yaml` 里的 `sign_ex`、`sign_ey`。
+车台降落只改高度指令，不发 `px4ctrl` 的自动降落。自动降落只在最后回到 H、高度已经很低时使用，避免在车上上锁。
 
-起飞悬停后执行 `home_shfiles/start_vision.sh`。6 通道保持在轨迹跟踪用的指令模式。不要同时开 `start_planner.sh`，两边都会发 `/position_cmd`。
+下视画面上方对着机头。像素按 `config/mission.yaml` 里的视场角或标定内参换成米。
+
+开飞顺序：`start_sensor.sh`、`start_mapping.sh`、`start_run_ctrl.sh`，遥控器 5 通道在自动悬停、6 通道在指令模式、摇杆回中，然后 `start_vision.sh`。第 2 题加参数 `2`。地面站另开 `start_gs.sh`。不要同时开 `start_planner.sh` 或 `start_takeoff.sh`。
+
+小车串口写在 `mission.yaml` 的 `car_port`，也可以用环境变量 `UAV_CAR_PORT`。抛投舵机把 `pwm_chip` 从 -1 改成实际的 pwmchip 编号后才会动作。

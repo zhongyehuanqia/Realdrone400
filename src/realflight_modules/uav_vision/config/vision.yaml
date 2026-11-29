@@ -9,7 +9,7 @@ debug: false
 # 赛题图 2：平台中心是黑色双圆环 + 十字，不是红色。
 pattern_color: black
 
-# 黑色图案：CLAHE + 局部自适应阈值 + 连通域筛选。
+# 黑色图案：外轮廓拟合外圆，核对约 30:50 的内圆，并在内圆里找十字。
 adaptive_block: 41
 adaptive_c: 7.0
 clahe_clip: 2.0
