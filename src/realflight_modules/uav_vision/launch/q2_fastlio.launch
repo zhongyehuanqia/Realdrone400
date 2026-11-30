@@ -1,0 +1,17 @@
+<launch>
+  <!-- 第 2 题：降落到运动小车、停留、再起飞回 H。FAST-LIO 吃仿真点云。 -->
+  <rosparam command="load" file="$(find fast_lio)/config/mid360_sim.yaml"/>
+  <param name="feature_extract_enable" type="bool" value="0"/>
+  <param name="point_filter_num" type="int" value="1"/>
+  <param name="max_iteration" type="int" value="3"/>
+  <param name="filter_size_surf" type="double" value="0.15"/>
+  <param name="filter_size_map" type="double" value="0.15"/>
+  <param name="cube_side_length" type="double" value="100"/>
+  <param name="runtime_pos_log_enable" type="bool" value="0"/>
+
+  <node pkg="fast_lio" type="fastlio_mapping" name="laserMapping" output="screen"/>
+  <node pkg="uav_vision" type="q1_fastlio_sim.py" name="q2_fastlio_sim" output="screen">
+    <param name="mission" value="2"/>
+  </node>
+  <node pkg="rviz" type="rviz" name="rviz_q2" args="-d $(find uav_vision)/rviz/q1_fastlio.rviz" output="screen"/>
+</launch>
