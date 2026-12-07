@@ -31,7 +31,8 @@ class CarLink(object):
         if self.port:
             self.open_serial()
         else:
-            rospy.logwarn('car_link: 未配置串口。用 rostopic pub /mission/start 做地面试验。')
+            rospy.logwarn('car_link: 未配置串口（car_port 为空）。整车位置不会到达 /car/telemetry；'
+                          '地面试验可用 rostopic pub /mission/start std_msgs/Empty "{}"。')
         self.timer = rospy.Timer(rospy.Duration(0.02), self.poll)
 
     def open_serial(self):
