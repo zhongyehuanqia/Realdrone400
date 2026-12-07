@@ -54,8 +54,11 @@ car_timeout: 0.50
 publish_rate: 20.0
 
 # 香橙派上的小车数传。地面调试留空，改用 /mission/start。
+# 端口按实际设备节点填（不要填 UART1，见 docs/realdrone400-car-position-link.md）。
+# 无线模块是 5V TTL：模块 TX -> 板 RX 必须分压或经电平转换，模块 RX <- 板 TX 可直连。
 car_port: ""
-car_baud: 57600
+car_baud: 115200
+car_parity: "N"
 
 # 抛投舵机 PWM。-1 表示只记录不动作。脉宽单位纳秒。
 pwm_chip: -1

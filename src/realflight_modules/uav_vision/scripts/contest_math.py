@@ -208,6 +208,8 @@ def pack_hint(phase_id, flags, v_mm_s):
 class Parser(object):
     def __init__(self):
         self.buf = bytearray()
+        self.frames = 0
+        self.rejected = 0
 
     def feed(self, data):
         self.buf.extend(data)
@@ -234,9 +236,11 @@ class Parser(object):
             msg_id = self.buf[2]
             del self.buf[:total]
             if crc16_modbus(body) != got:
+                self.rejected += 1
                 continue
             parsed = self._decode(msg_id, body[2:])
             if parsed is not None:
+                self.frames += 1
                 out.append(parsed)
         return out
 
