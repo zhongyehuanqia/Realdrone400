@@ -1,4 +1,5 @@
 #include "controller.h"
+#include <algorithm>
 
 using namespace std;
 
@@ -40,6 +41,15 @@ LinearControl::calculateControl(const Desired_State_t &des,
       double cos = std::cos(yaw_odom);
       roll = (des_acc(0) * sin - des_acc(1) * cos )/ param_.gra;
       pitch = (des_acc(0) * cos + des_acc(1) * sin )/ param_.gra;
+
+      // 里程计一旦跳变，上面两式会直接算出超限姿态，而 max_angle 此前只读不用。
+      // 这里把它真正接上，并在下发前钳位，避免跳变被原样送进飞控。
+      if (param_.max_angle > 1e-6)
+      {
+        roll  = std::max(-param_.max_angle, std::min(param_.max_angle, roll));
+        pitch = std::max(-param_.max_angle, std::min(param_.max_angle, pitch));
+      }
+      u.thrust = std::max(0.0, std::min(1.0, u.thrust));
       // yaw = fromQuaternion2yaw(des.q);
       yaw_imu = fromQuaternion2yaw(imu.q);
       // Eigen::Quaterniond q = Eigen::AngleAxisd(yaw,Eigen::Vector3d::UnitZ())

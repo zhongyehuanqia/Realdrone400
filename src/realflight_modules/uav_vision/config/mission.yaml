@@ -54,8 +54,14 @@ car_timeout: 0.50
 publish_rate: 20.0
 
 # 香橙派上的小车数传。地面调试留空，改用 /mission/start。
+# 端口按实际设备节点填（不要填 IMU 占用的 UART1，见 docs/realdrone400-car-position-link.md）。
+# 无线模块串口侧是 5V TTL：
+#   模块 TX(5V) -> 板 RX(3.3V)  必须分压（1k 串 + 2k 下地 = 3.33V）或经 TXB0104/TXS0108E
+#   板 TX(3.3V) -> 模块 RX(5V)  直接接，5V TTL 的 VIH 只有 2.0V，不要再加一级
+#   两板必须共地；接线前先用万用表确认模块 TX 空闲电平是 5V 还是 3.3V。
 car_port: ""
-car_baud: 57600
+car_baud: 115200
+car_parity: "N"
 
 # 抛投舵机 PWM。-1 表示只记录不动作。脉宽单位纳秒。
 pwm_chip: -1
