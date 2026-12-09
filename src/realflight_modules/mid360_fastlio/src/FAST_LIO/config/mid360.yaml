@@ -8,7 +8,10 @@ common:
 preprocess:
     lidar_type: 1                # 1 for Livox serials LiDAR, 2 for Velodyne LiDAR, 3 for ouster LiDAR, 
     scan_line: 4
-    blind: 1
+    # blind 是半径（米），小于它的点一律丢弃。任务要降到 platform_h_m=0.20，
+    # 设成 1 会丢掉 0.2~1.0 m 内的全部地面/车台点，近地降落失去约束。
+    # 0.2 仍能滤掉机体/桨叶回波；改前务必在 RViz 看 /cloud_registered_body 确认无机体残影。
+    blind: 0.2
 
 mapping:
     acc_cov: 0.1
@@ -16,7 +19,9 @@ mapping:
     b_acc_cov: 0.0001
     b_gyr_cov: 0.0001
     fov_degree:    360
-    det_range:     100.0
+    # 场地只有 4×5 m。100 m 会把远处墙面/窗户全部纳入建图，远端结构主导 ICP。
+    # 20 m 仍是场地对角线的约 4 倍，室内足够。
+    det_range:     20.0
     extrinsic_est_en:  false      # true: enable the online estimation of IMU-LiDAR extrinsic
     extrinsic_T: [ 0.0, 0.0, 0.0 ]
     extrinsic_R: [ 1, 0, 0,

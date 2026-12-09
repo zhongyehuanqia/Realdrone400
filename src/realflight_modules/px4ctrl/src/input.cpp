@@ -1,4 +1,5 @@
 #include "input.h"
+#include <cmath>
 
 RC_Data_t::RC_Data_t()
 {
@@ -112,7 +113,16 @@ void RC_Data_t::check_validity()
 
 bool RC_Data_t::check_centered()
 {
-    bool centered = abs(ch[0]) < 1e-5 && abs(ch[0]) < 1e-5 && abs(ch[0]) < 1e-5 && abs(ch[0]) < 1e-5;
+    // 原实现四次都检查 ch[0]（roll），俯仰/油门/偏航从未被检查，
+    // 导致"摇杆回中"这道起飞前检查形同虚设：油门推着也能通过。
+    bool centered = true;
+    for (int i = 0; i < 4; ++i)
+    {
+        if (std::abs(ch[i]) >= 1e-5)
+        {
+            centered = false;
+        }
+    }
     return centered;
 }
 
